@@ -1,0 +1,79 @@
+{
+  "convert_excel_to_pdf": {
+    "file": "convert_excel_to_pdf.py",
+    "description": "Convert .xlsx to A4 PDF (11pt, justified, page numbers)."
+  },
+  "convert_pdf_to_excel": {
+    "file": "convert_pdf_to_excel.py",
+    "description": "Extract tables/text from PDF to .xlsx."
+  },
+  "convert_docx_to_pdf": {
+    "file": "convert_docx_to_pdf.py",
+    "description": "Convert .docx to A4 PDF (11pt, justified, page numbers)."
+  }
+
+  ,"audit_checklist": {
+    "file": "audit_checklist.py",
+    "description": "Audit checklist manager (init/get/set_status/log_append/summary). No AI, pure Python."
+  }
+
+  ,"audit_checks": {
+    "file": "audit_checks.py",
+    "description": "Deterministic audit checks: accounting equation, opening balance, calculation, reconciliation. No AI."
+  }
+
+  ,"engagement_letters": {
+    "file": "engagement_letters.py",
+    "description": "Generate FAMES & R engagement letters (EOI, Consent 210(1)/(3), Acceptance, ISA 210, Team Authorization) with approved letterhead; approval workflow; Letter Reference Register."
+  }
+
+  ,"skill01_dfs_review": {
+    "file": "skills/skill01_dfs_review.py",
+    "description": "Skill-01: Draft FS review (13 read-only checks) + Internal Review .docx + Client Requisition .pdf on approved letterhead."
+  }
+
+  ,"skill00_draft_fs": {
+    "file": "skills/skill00_draft_fs.py",
+    "description": "Skill-00: 6-task Draft FS workflow (read previous FS, current year setup, bank/loan analysis, targets, complete draft, formula verify)."
+  }
+
+  ,"skill02_accounts_formatter": {
+    "file": "skills/skill02_accounts_formatter.py",
+    "description": "Skill-02: Format raw FS into 8-sheet Excel workbook (Audit Report, Financial Position, IS, Equity, Cash Flow, Policy Notes, Accounts Notes, Asset Schedule) with Century Gothic 11pt and FAMES & R layout."
+  }
+
+  ,"skill05_document_review": {
+    "file": "skills/skill05_document_review.py",
+    "description": "Skill-05: Audit Document Review — classify docs (Received/Partial/Missing), xlsx tracker + follow-up Requirement Letter .pdf on letterhead."
+  }
+
+  ,"skill04_balance_confirmations": {
+    "file": "skills/skill04_balance_confirmations.py",
+    "description": "Skill-04: ISA 505 Balance Confirmations — Bank/FI, Suppliers, Customers (PDF on approved letterhead) + control summary."
+  }
+
+  ,"skill06_substantive_procedures": {
+    "file": "skills/skill06_substantive_procedures.py",
+    "description": "Skill-06: Substantive Procedures Set A — 8 major heads (WP-A1..A8), Index & Materiality (ISA 320), Audit Exceptions Log."
+  },
+  "rjsc_company_filings": {
+    "file": "skills/rjsc_generator.py",
+    "description": "RJSC Company Filings — Generate Century Gothic A4 .docx packs (Annual Return, Share Transfer Form 117, Office Change Form VIII, Portal Access). No AI."
+  },
+  "personal_tax_return_v3_1": {
+    "file": "skills/personal_tax_engine.py",
+    "description": "Bangladesh Personal Tax Return (V3.1) — Generate Tax Requisition .docx, Checklist & Work Log .docx (PTR-01..13), and Tax Computation .xlsx. No AI."
+  },
+  "doc_converter": {
+    "file": "skills/doc_converter.py",
+    "description": "Document Converter — pdf-to-xlsx, csv-to-xlsx, xlsx-to-csv, images-to-pdf, docx-to-pdf. No AI."
+  },
+  "audit_workflow_engine": {
+    "file": "skills/audit_workflow_engine.py",
+    "description": "External Audit Workflow (CR-01..CR-06) — Resumable Task Log .docx + HTML Checklist JSON backup. No AI."
+  },
+  "audit_review_requisition": {
+    "file": "skills/audit_review_requisition.py",
+    "description": "Audit Accounts Review (.xlsx formula/error check) & Head-wise Requisition Letter (.docx). No AI."
+  }
+}

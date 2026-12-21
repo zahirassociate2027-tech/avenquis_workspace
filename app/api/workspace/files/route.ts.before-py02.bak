@@ -1,0 +1,139 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { NextRequest, NextResponse } from 'next/server';
+import { resolveSafeWorkspacePath, WORKSPACE_ROOT } from '@/lib/workspace-fs';
+
+const IGNORED_DIRS = new Set([
+  'node_modules',
+  '.next',
+  '.next-dev',
+  '.git',
+  '.aistudio',
+  'dist',
+]);
+
+const MAX_LIST_FILES = 80;
+const MAX_FILE_BYTES = 200_000;
+
+async function collectWorkspaceFiles(
+  dir: string,
+  results: { name: string; path: string; size: number }[]
+) {
+  if (results.length >= MAX_LIST_FILES) return;
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  entries.sort((a, b) => a.name.localeCompare(b.name));
+
+  for (const entry of entries) {
+    if (results.length >= MAX_LIST_FILES) break;
+    if (IGNORED_DIRS.has(entry.name)) continue;
+    if (
+      entry.name === '.env' ||
+      (entry.name.startsWith('.env.') && entry.name !== '.env.example')
+    ) {
+      continue;
+    }
+
+    const full = path.join(dir, entry.name);
+    const rel = path.relative(WORKSPACE_ROOT, full).replace(/\\/g, '/');
+
+    if (entry.isDirectory()) {
+      if (rel === 'public/assets/aistudio') continue;
+      await collectWorkspaceFiles(full, results);
+    } else if (entry.isFile()) {
+      const stat = await fs.stat(full).catch(() => null);
+      results.push({
+        name: entry.name,
+        path: rel,
+        size: stat?.size ?? 0,
+      });
+    }
+  }
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const fileParam = req.nextUrl.searchParams.get('path');
+    if (!fileParam) {
+      const files: { name: string; path: string; size: number }[] = [];
+      await collectWorkspaceFiles(WORKSPACE_ROOT, files);
+      return NextResponse.json({ ok: true, files });
+    }
+
+    const check = resolveSafeWorkspacePath(fileParam);
+    if (!check.ok) {
+      return NextResponse.json({ ok: false, error: check.error }, { status: 400 });
+    }
+
+    const stat = await fs.stat(check.fullPath).catch(() => null);
+    if (!stat || !stat.isFile()) {
+      return NextResponse.json(
+        { ok: false, error: 'File not found.' },
+        { status: 404 }
+      );
+    }
+    if (stat.size > MAX_FILE_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: 'File exceeds 200 KB preview limit.' },
+        { status: 413 }
+      );
+    }
+
+    const content = await fs.readFile(check.fullPath, 'utf8');
+    return NextResponse.json({
+      ok: true,
+      path: check.relativePath.replace(/\\/g, '/'),
+      content,
+      size: stat.size,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to read file.',
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json()) as { path?: string; content?: string };
+    const relPath = typeof body.path === 'string' ? body.path : '';
+    const content = typeof body.content === 'string' ? body.content : null;
+
+    if (!relPath || content === null) {
+      return NextResponse.json(
+        { ok: false, error: 'Both path and content are required.' },
+        { status: 400 }
+      );
+    }
+
+    const check = resolveSafeWorkspacePath(relPath);
+    if (!check.ok) {
+      return NextResponse.json({ ok: false, error: check.error }, { status: 400 });
+    }
+
+    if (Buffer.byteLength(content, 'utf8') > MAX_FILE_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: 'Content exceeds 200 KB limit.' },
+        { status: 413 }
+      );
+    }
+
+    await fs.writeFile(check.fullPath, content, 'utf8');
+    return NextResponse.json({
+      ok: true,
+      path: check.relativePath.replace(/\\/g, '/'),
+      bytes: Buffer.byteLength(content, 'utf8'),
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to save file.',
+      },
+      { status: 500 }
+    );
+  }
+}

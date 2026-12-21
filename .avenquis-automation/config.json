@@ -1,0 +1,29 @@
+{
+  "schedulerEnabled": false,
+  "permissions": {
+    "channels": {
+      "gmail": true,
+      "whatsapp": true,
+      "drive": true
+    },
+    "actionMode": "collect_only",
+    "whitelist": []
+  },
+  "rules": {
+    "keywords": [
+      "audit",
+      "tax",
+      "vat",
+      "rjsc",
+      "return",
+      "balance sheet"
+    ],
+    "extensions": [
+      ".xlsx",
+      ".docx",
+      ".pdf"
+    ],
+    "templateReply": "Thank you. Your document/request has been received and logged by our compliance desk for processing. We will follow up shortly."
+  },
+  "updatedAt": "2026-12-21T16:27:10.704Z"
+}
