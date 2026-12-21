@@ -1,4 +1,6 @@
 ﻿const { app, BrowserWindow, shell, ipcMain } = require('electron');
+const { execFile } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 const DEV_URL = process.env.AVENQUIS_DEV_URL || 'http://localhost:3000';
@@ -10,6 +12,12 @@ const EXTERNAL_HOSTS = [
   'facebook.com',
 ];
 
+const CHROME_CANDIDATES = [
+  process.env.AVENQUIS_CHROME_PATH,
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+].filter(Boolean);
+
 function isExternalHost(url) {
   try {
     const { hostname } = new URL(url);
@@ -17,6 +25,21 @@ function isExternalHost(url) {
   } catch {
     return false;
   }
+}
+
+function openInSystemChrome(url) {
+  const parsed = new URL(url);
+  if (!['http:', 'https:'].includes(parsed.protocol)) return false;
+
+  const chromePath = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
+  if (chromePath) {
+    execFile(chromePath, [parsed.toString()], { windowsHide: false }, (err) => {
+      if (err) shell.openExternal(parsed.toString());
+    });
+    return true;
+  }
+  shell.openExternal(parsed.toString());
+  return true;
 }
 
 function createWindow() {
@@ -29,12 +52,13 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webviewTag: true,
     },
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isExternalHost(url)) {
-      shell.openExternal(url);
+      openInSystemChrome(url);
       return { action: 'deny' };
     }
     return { action: 'allow' };
@@ -44,11 +68,11 @@ function createWindow() {
 }
 
 ipcMain.handle('open-external', async (_event, url) => {
-  if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
-    await shell.openExternal(url);
-    return true;
+  try {
+    return openInSystemChrome(url);
+  } catch {
+    return false;
   }
-  return false;
 });
 
 app.whenReady().then(() => {
@@ -61,3 +85,4 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+

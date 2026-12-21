@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
@@ -274,6 +274,18 @@ function computeLineDiff(
   return rows.slice(0, 120);
 }
 
+
+function openExternalDesktop(url) {
+  try {
+    const api = window.avenquisDesktop;
+    if (api && typeof api.openExternal === 'function') {
+      api.openExternal(url);
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
 export default function RightSplitPanel({
   tabs,
   activeTabId,
@@ -315,7 +327,7 @@ export default function RightSplitPanel({
     {
       id: 'init-1',
       kind: 'out',
-      text: 'AVENQUIS Workspace Terminal — connected to project directory.',
+      text: 'AVENQUIS Workspace Terminal â€” connected to project directory.',
     },
     {
       id: 'init-2',
@@ -356,6 +368,62 @@ export default function RightSplitPanel({
       ? activeTab.urlOrPath
       : null;
   const effectiveBrowserUrl = explicitTabUrl ?? browserUrl;
+
+  const browserFitRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = browserFitRef.current;
+    if (!container || !isDesktopRuntime) return;
+
+    const webview = container.querySelector('webview') as
+      (HTMLElement & {
+        setZoomFactor: (factor: number) => void;
+      }) | null;
+
+    if (!webview) return;
+
+    let timer: ReturnType<typeof setTimeout>;
+
+    const fitContent = () => {
+      const width = container.clientWidth;
+      if (width <= 0) return;
+
+      const zoom = Math.max(0.5, Math.min(1, width / 1120));
+
+      try {
+        webview.setZoomFactor(zoom);
+      } catch {
+        // Wait until the Electron guest is ready.
+      }
+    };
+
+    const scheduleFit = () => {
+      clearTimeout(timer);
+      timer = setTimeout(fitContent, 80);
+    };
+
+    const observer = new ResizeObserver(scheduleFit);
+
+    observer.observe(container);
+    webview.addEventListener('dom-ready', fitContent);
+
+    fitContent();
+
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      webview.removeEventListener('dom-ready', fitContent);
+    };
+
+  }, [
+    isDesktopRuntime,
+    effectiveBrowserUrl,
+    browserReloadTick,
+    browserMode,
+    explicitTabUrl,
+    activeTab?.type
+  ]);
+
 
   const loadFileByPath = async (relPath: string) => {
     setFileBusy(true);
@@ -1212,7 +1280,7 @@ export default function RightSplitPanel({
                 <div className="px-3.5 py-2 border-b border-[#242428] flex items-center justify-between text-neutral-400 shrink-0">
                   <span className="truncate">{activeFilePath}</span>
                   <span className="tabular-nums text-[11px] shrink-0">
-                    +{addedCount} −{deletedCount}
+                    +{addedCount} âˆ’{deletedCount}
                   </span>
                 </div>
                 <div className="flex-1 min-h-0 overflow-auto p-3.5 space-y-0.5 leading-relaxed">
@@ -1621,15 +1689,15 @@ export default function RightSplitPanel({
               <div className="flex-1 min-w-0 min-h-0 flex flex-col relative bg-[#202124]">
                 {isDesktopRuntime &&
                 (browserMode !== 'home' || Boolean(explicitTabUrl)) ? (
-                  <div className="flex-1 min-h-[420px] bg-white flex flex-col">
+                  <div ref={browserFitRef} className="relative flex-1 min-w-0 min-h-0 w-full bg-white flex flex-col overflow-hidden">
                     {React.createElement('webview', {
                       key: `${effectiveBrowserUrl}-${browserReloadTick}`,
                       src: effectiveBrowserUrl,
-                      partition: 'persist:avenquis-browser',
+                      partition: 'persist:avenquis-workspace',
                       useragent:
                         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
                       allowpopups: 'true',
-                      className: 'w-full h-full min-h-[420px] inline-flex flex-1',
+                      className: 'absolute inset-0 w-full h-full min-w-0 min-h-0 flex',
                     })}
                   </div>
                 ) : browserMode === 'home' && !explicitTabUrl ? (
@@ -1747,7 +1815,7 @@ export default function RightSplitPanel({
                               onChange={(e) => setHomeSearchInput(e.target.value)}
                               placeholder={
                                 banglaUi
-                                  ? 'Google-এ খুঁজুন বা ওয়েবসাইট লিখুন...'
+                                  ? 'Google-à¦ à¦–à§à¦à¦œà§à¦¨ à¦¬à¦¾ à¦“à§Ÿà§‡à¦¬à¦¸à¦¾à¦‡à¦Ÿ à¦²à¦¿à¦–à§à¦¨...'
                                   : 'Ask Google'
                               }
                               className="flex-1 bg-transparent text-sm text-white placeholder:text-neutral-400 focus:outline-none min-w-0"
@@ -1830,7 +1898,7 @@ export default function RightSplitPanel({
                           >
                             <MessageCircle className="w-3.5 h-3.5 text-[#25D366]" />
                             <span>
-                              {banglaUi ? 'হোয়াটসঅ্যাপ ওয়েব' : 'WhatsApp Web'}
+                              {banglaUi ? 'à¦¹à§‹à§Ÿà¦¾à¦Ÿà¦¸à¦…à§à¦¯à¦¾à¦ª à¦“à§Ÿà§‡à¦¬' : 'WhatsApp Web'}
                             </span>
                           </button>
                           <button
@@ -1842,7 +1910,7 @@ export default function RightSplitPanel({
                           >
                             <Globe className="w-3.5 h-3.5 text-[#8ab4f8]" />
                             <span>
-                              {banglaUi ? 'আরজেএসসি পোর্টাল' : 'RJSC e-Filing'}
+                              {banglaUi ? 'à¦†à¦°à¦œà§‡à¦à¦¸à¦¸à¦¿ à¦ªà§‹à¦°à§à¦Ÿà¦¾à¦²' : 'RJSC e-Filing'}
                             </span>
                           </button>
                           <button
@@ -1854,7 +1922,7 @@ export default function RightSplitPanel({
                           >
                             <Search className="w-3.5 h-3.5 text-amber-300" />
                             <span>
-                              {banglaUi ? 'এনবিআর / ভ্যাট' : 'NBR / VAT'}
+                              {banglaUi ? 'à¦à¦¨à¦¬à¦¿à¦†à¦° / à¦­à§à¦¯à¦¾à¦Ÿ' : 'NBR / VAT'}
                             </span>
                           </button>
                           <button
@@ -1867,7 +1935,7 @@ export default function RightSplitPanel({
                             }
                             className="px-3.5 py-2 rounded-lg bg-[#303134] hover:bg-[#3c4043] border border-[#3c4043] text-xs text-neutral-200 transition-colors"
                           >
-                            {banglaUi ? 'তাৎক্ষণিক অনুসন্ধান' : "I'm Feeling Lucky"}
+                            {banglaUi ? 'à¦¤à¦¾à§Žà¦•à§à¦·à¦£à¦¿à¦• à¦…à¦¨à§à¦¸à¦¨à§à¦§à¦¾à¦¨' : "I'm Feeling Lucky"}
                           </button>
                         </div>
 
@@ -1878,7 +1946,7 @@ export default function RightSplitPanel({
                             onClick={() => setBanglaUi((v) => !v)}
                             className="text-[#8ab4f8] hover:underline"
                           >
-                            {banglaUi ? 'English' : 'বাংলা'}
+                            {banglaUi ? 'English' : 'à¦¬à¦¾à¦‚à¦²à¦¾'}
                           </button>
                         </p>
                       </div>
@@ -2097,7 +2165,7 @@ export default function RightSplitPanel({
                                   : 'text-amber-300'
                               }`}
                             >
-                              HTTP {browseSnapshot.status} · {browseSnapshot.durationMs}ms
+                              HTTP {browseSnapshot.status} Â· {browseSnapshot.durationMs}ms
                             </span>
                           )}
                           <a
@@ -2252,3 +2320,5 @@ export default function RightSplitPanel({
     </section>
   );
 }
+
+
