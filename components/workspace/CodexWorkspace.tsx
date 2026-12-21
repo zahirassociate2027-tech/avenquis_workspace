@@ -1721,7 +1721,31 @@ export default function CodexWorkspace() {
   const handleOpenBuiltInBrowser = (url: string) => {
     setSplitOpen(true);
     setMobilePane('tools');
-    handleOpenFileOrUrl('Browser', url);
+    let parsed: URL;
+
+    try {
+      parsed = new URL(url);
+    } catch {
+      return;
+    }
+
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return;
+    }
+
+    const id = 'tab-' + crypto.randomUUID();
+
+    setTabs(prev => [
+      ...prev,
+      {
+        id,
+        title: parsed.hostname,
+        type: 'browser',
+        urlOrPath: parsed.href
+      }
+    ]);
+
+    setActiveTabId(id);
   };
 
   const openBuiltInBrowserRef = useRef(handleOpenBuiltInBrowser);

@@ -13,7 +13,49 @@ import { AutomationActionMode } from '@/lib/automation-types';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+function isLocalRequest(
+  req: NextRequest,
+  requireOrigin = false
+): boolean {
+  const host = req.headers.get('host') || '';
+  const origin = req.headers.get('origin');
+
+  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) {
+    return false;
+  }
+
+  if (req.headers.get('sec-fetch-site') === 'cross-site') {
+    return false;
+  }
+
+  if (requireOrigin && !origin) return false;
+
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+
+      if (
+        parsed.protocol !== 'http:' ||
+        parsed.host !== host
+      ) return false;
+
+    } catch {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+
+export async function GET(req: NextRequest) {
+      if (!isLocalRequest(req)) {
+        return NextResponse.json(
+          { ok: false, error: 'Unauthorized origin' },
+          { status: 403 }
+        );
+      }
+    
   try {
     const snapshot = await getAutomationStatusSnapshot();
     return NextResponse.json({ ok: true, snapshot });
@@ -32,6 +74,13 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+      if (!isLocalRequest(req, true)) {
+        return NextResponse.json(
+          { ok: false, error: 'Unauthorized origin' },
+          { status: 403 }
+        );
+      }
+    
   try {
     const body = (await req.json()) as {
       action?:
@@ -87,7 +136,14 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    switch (body.action) {
+    if (body.action === 'clear-logs') {
+        return NextResponse.json(
+          { ok: false, error: 'Log deletion is disabled' },
+          { status: 403 }
+        );
+      }
+
+      switch (body.action) {
       case 'start': {
         const snapshot = await startAutomationScheduler();
         return NextResponse.json({ ok: true, snapshot });

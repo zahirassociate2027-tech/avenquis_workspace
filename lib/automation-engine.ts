@@ -1,3 +1,10 @@
+
+import {
+  reviewDownloadsEnabled,
+  downloadGmailReviewFiles,
+  downloadDriveReviewFile
+} from '@/lib/automation-download';
+
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import {
@@ -147,10 +154,7 @@ export function sanitizeConfig(
             ? rawChannels.drive
             : DEFAULT_AUTOMATION_CONFIG.permissions.channels.drive,
       },
-      actionMode:
-        rawPerms?.actionMode === 'collect_and_reply'
-          ? 'collect_and_reply'
-          : 'collect_only',
+      actionMode: 'collect_only',
       whitelist: normalizeStringList(rawPerms?.whitelist, [], true),
     },
     rules: {
@@ -391,29 +395,34 @@ function matchExtensions(filenames: string[], extensions: string[]): string[] {
   return Array.from(matched);
 }
 
-function passesWhitelist(senderOrOwner: string, whitelist: string[]): boolean {
-  if (whitelist.length === 0) return true;
-  const candidate = senderOrOwner.trim().toLowerCase();
-  if (!candidate) return false;
-  const candidateDigits = candidate.replace(/[^\d]/g, '');
 
-  return whitelist.some((entry) => {
-    const clean = entry.trim().toLowerCase();
-    if (!clean) return false;
-    if (clean.startsWith('@')) {
-      return candidate.includes(clean);
+function passesWhitelist(
+  senderOrOwner: string,
+  whitelist: string[]
+): boolean {
+  if (whitelist.length === 0) return false;
+
+  const candidate = senderOrOwner.trim().toLowerCase();
+
+  return whitelist.some(entry => {
+    const allowed = entry.trim().toLowerCase();
+
+    if (allowed.includes('@')) {
+      return candidate === allowed;
     }
-    if (!clean.includes('@') && /[a-z]/.test(clean)) {
-      return candidate.endsWith(`@${clean}`) || candidate.includes(clean);
+
+    if (!/^\+?[\d\s()-]+$/.test(allowed)) {
+      return false;
     }
-    if (candidate === clean || candidate.includes(clean)) {
-      return true;
+
+    if (!/^\+?[\d\s()-]+$/.test(candidate)) {
+      return false;
     }
-    const entryDigits = clean.replace(/[^\d]/g, '');
-    if (entryDigits.length >= 6 && candidateDigits.endsWith(entryDigits)) {
-      return true;
-    }
-    return false;
+
+    const expected = allowed.replace(/\D/g, '');
+    const actual = candidate.replace(/\D/g, '');
+
+    return expected.length >= 10 && actual === expected;
   });
 }
 
@@ -553,6 +562,41 @@ async function sendWhatsAppTemplateReply(
   };
 }
 
+
+function assertAutomationReady(config: AutomationConfig): void {
+  if (config.permissions.actionMode !== 'collect_only') {
+    throw new Error('Only Collect Mode is permitted.');
+  }
+
+  const whitelist = config.permissions.whitelist;
+
+  if (whitelist.length === 0) {
+    throw new Error('Configure sender whitelist first.');
+  }
+
+  const valid = whitelist.every(entry =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry) ||
+    /^\+?\d{10,15}$/.test(entry)
+  );
+
+  if (!valid) {
+    throw new Error('Use exact email addresses or full phone numbers.');
+  }
+
+  const channels = config.permissions.channels;
+
+  if (!Object.values(channels).some(Boolean)) {
+    throw new Error('Enable at least one channel.');
+  }
+
+  if (
+    (channels.gmail || channels.drive) &&
+    !getRuntime().googleAccessToken
+  ) {
+    throw new Error('Connect Google account first.');
+  }
+}
+
 export async function runAutomationCycle(
   triggerSource: 'Manual Run Once' | '15m Lock Loop'
 ): Promise<{
@@ -562,6 +606,7 @@ export async function runAutomationCycle(
 }> {
   const runtime = getRuntime();
   const config = await loadAutomationConfig();
+  assertAutomationReady(config);
 
   // STRICT 15m LOCK MUTEX CHECK — never allow overlapping cycles
   if (runtime.isCycleRunning) {
@@ -676,7 +721,7 @@ export async function runAutomationCycle(
 
           let matchedCount = 0;
           for (const m of msgs) {
-            const dedupeKey = `gmail:${m.id}`;
+            const dedupeKey = reviewDownloadsEnabled() ? `gmail-file-v1:${m.id}` : `gmail:${m.id}`;
             if (processedIds.has(dedupeKey)) {
               continue;
             }
@@ -714,7 +759,7 @@ export async function runAutomationCycle(
 
             if (
               !passesWhitelist(
-                `${fromHeader} ${fromEmail}`,
+                `${fromEmail}`,
                 config.permissions.whitelist
               )
             ) {
@@ -755,7 +800,34 @@ export async function runAutomationCycle(
 
             let actionLabel: CollectedAutomationItem['actionTaken'] =
               'Saved Locally';
-            let actionDetail = 'Saved Locally + Dedupe Recorded';
+            
+let localFiles: string[] = [];
+
+try {
+  localFiles = await downloadGmailReviewFiles(
+    runtime.googleAccessToken,
+    m.id,
+    msgData.payload,
+    config.rules.extensions
+  );
+} catch (err) {
+  cycleLogs.push(makeLog({
+    channel: 'Gmail',
+    itemTitle: subject,
+    senderOrOwner: fromEmail,
+    matchedRule: 'Attachment Download',
+    permissionDecision: 'Review Only',
+    lockEvent: '15m Lock Active',
+    actionTaken: err instanceof Error ? err.message : 'Download failed',
+    severity: 'error'
+  }));
+  continue;
+}
+
+let actionDetail = localFiles.length
+  ? localFiles.length + ' attachment(s) saved to review inbox'
+  : 'Metadata only';
+
 
             if (
               config.permissions.actionMode === 'collect_and_reply' &&
@@ -783,6 +855,7 @@ export async function runAutomationCycle(
               id: `col-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
               dedupeKey,
               channel: 'Gmail',
+              localFiles,
               title: subject,
               senderOrOwner: fromEmail || fromHeader,
               matchedKeywords: kwMatches,
@@ -1043,6 +1116,7 @@ export async function runAutomationCycle(
               id: string;
               name?: string;
               fileExtension?: string;
+              modifiedTime?: string;
               webViewLink?: string;
               owners?: { emailAddress?: string; displayName?: string }[];
             }[];
@@ -1051,7 +1125,7 @@ export async function runAutomationCycle(
           let matchedDriveCount = 0;
 
           for (const file of files) {
-            const dedupeKey = `drive:${file.id}`;
+            const dedupeKey = reviewDownloadsEnabled() ? `drive-file-v1:${file.id}:${file.modifiedTime ?? "unknown"}` : `drive:${file.id}`;
             if (processedIds.has(dedupeKey)) {
               continue;
             }
@@ -1063,7 +1137,7 @@ export async function runAutomationCycle(
 
             if (
               !passesWhitelist(
-                `${ownerName} ${ownerEmail}`,
+                `${ownerEmail}`,
                 config.permissions.whitelist
               )
             ) {
@@ -1097,7 +1171,32 @@ export async function runAutomationCycle(
               continue;
             }
 
-            matchedDriveCount += 1;
+            
+let driveLocalFiles: string[] = [];
+
+try {
+  driveLocalFiles = await downloadDriveReviewFile(
+    runtime.googleAccessToken,
+    file.id,
+    fileName,
+    config.rules.extensions
+  );
+} catch (err) {
+  cycleLogs.push(makeLog({
+    channel: 'Drive',
+    itemTitle: fileName,
+    senderOrOwner: ownerName,
+    matchedRule: 'Document Download',
+    permissionDecision: 'Review Only',
+    lockEvent: '15m Lock Active',
+    actionTaken: err instanceof Error ? err.message : 'Download failed',
+    severity: 'error'
+  }));
+  continue;
+}
+
+matchedDriveCount += 1;
+
             const ruleSummary = [
               ...kwMatches.map((k) => `kw:${k}`),
               ...extMatches.map((e) => `ext:${e}`),
@@ -1117,6 +1216,7 @@ export async function runAutomationCycle(
               actionTaken: 'Saved Locally',
               collectedAt: new Date().toISOString(),
               sourceUrl: file.webViewLink,
+              localFiles: driveLocalFiles,
             });
 
             cycleLogs.push(
@@ -1127,7 +1227,7 @@ export async function runAutomationCycle(
                 matchedRule: ruleSummary,
                 permissionDecision: 'Allowed + Matched',
                 lockEvent: '15m Lock Active',
-                actionTaken: 'Saved Locally + Dedupe Recorded',
+                actionTaken: driveLocalFiles.length ? 'File saved to review inbox' : 'Metadata only',
                 severity: 'success',
               })
             );
@@ -1207,7 +1307,15 @@ export async function runAutomationCycle(
 }
 
 export async function startAutomationScheduler(): Promise<AutomationStatusSnapshot> {
+  const config = await loadAutomationConfig();
+  assertAutomationReady(config);
+
   const runtime = getRuntime();
+  runtime.initialized = true;
+
+  if (runtime.isCycleRunning) {
+    throw new Error('An automation cycle is already running.');
+  }
   if (runtime.timer) {
     clearInterval(runtime.timer);
     runtime.timer = null;
@@ -1217,7 +1325,15 @@ export async function startAutomationScheduler(): Promise<AutomationStatusSnapsh
   runtime.nextCycleAt = new Date(Date.now() + LOCK_INTERVAL_MS).toISOString();
 
   runtime.timer = setInterval(() => {
-    void runAutomationCycle('15m Lock Loop');
+    void runAutomationCycle('15m Lock Loop').catch(async err => {
+      console.error('[Automation]', err.message);
+
+      try {
+        await stopAutomationScheduler();
+      } catch (stopError) {
+        console.error('[Automation Stop]', stopError);
+      }
+    });
   }, LOCK_INTERVAL_MS);
 
   await appendLogs([
@@ -1263,18 +1379,22 @@ export async function stopAutomationScheduler(): Promise<AutomationStatusSnapsho
   return getAutomationStatusSnapshot();
 }
 
+
 export async function ensureSchedulerRestored(): Promise<void> {
   const runtime = getRuntime();
+
   if (runtime.initialized) return;
   runtime.initialized = true;
 
-  const cfg = await loadAutomationConfig();
-  if (cfg.schedulerEnabled && !runtime.timer) {
-    runtime.nextCycleAt = new Date(Date.now() + LOCK_INTERVAL_MS).toISOString();
-    runtime.timer = setInterval(() => {
-      void runAutomationCycle('15m Lock Loop');
-    }, LOCK_INTERVAL_MS);
+  const config = await loadAutomationConfig();
+
+  if (config.schedulerEnabled && !runtime.timer) {
+    await saveAutomationConfig({
+      schedulerEnabled: false
+    });
   }
+
+  runtime.nextCycleAt = null;
 }
 
 export async function getAutomationStatusSnapshot(): Promise<AutomationStatusSnapshot> {

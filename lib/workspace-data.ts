@@ -231,10 +231,12 @@ export const SCHEDULED_HEADS = [
 export const WORKSTATION_HEADS = [
   'Suggested',
   'All',
-  'External Audit',
-  'RJSC',
+  'FAMES & R Audit',
   'Tax & VAT',
-  'Office Finance',
+  'RJSC',
+  'Personal',
+  'To-Do List',
+  'Skills',
 ] as const;
 
 export const MODEL_OPTIONS: ModelOption[] = [
@@ -588,6 +590,69 @@ export const WORKSTATION_CARDS: WorkspaceCardItem[] = [
         title: 'Print on firm letterhead and affix seal',
         assignee: 'Filing Clerk',
         due: 'Dec 17',
+        done: false,
+      },
+    ],
+  },
+  {
+    id: 'ws-todo-1',
+    section: 'workstation',
+    head: 'To-Do List',
+    title: 'Daily_Work_List_Tracker.todo',
+    subtitle: 'To-Do · Active Tasks',
+    badgeType: 'doc',
+    pinned: true,
+    docHeading: 'DAILY WORK LIST & PENDING TRACKER',
+    docSubheading: 'FAMES & R · Tax · RJSC · Personal Task Queue',
+    docReference: 'TODO-DAILY-01',
+    docFields: [
+      { label: 'Owner', value: 'Md. Zahirul Islam (Mia bhai)' },
+      { label: 'Scope', value: 'FAMES & R, Tax & VAT, RJSC, Personal' },
+    ],
+    docBody: [
+      'Track daily pending items, client follow-ups, and carry-forward tasks. Unfinished items roll over to the next day.',
+    ],
+    tasks: [
+      {
+        id: 't-todo-1',
+        title: 'Review 13-task FS-REV-001 & Audit Requisition',
+        assignee: 'Mia bhai',
+        due: 'Today',
+        done: false,
+      },
+      {
+        id: 't-todo-2',
+        title: 'Check pending bank balance confirmations (ISA 505)',
+        assignee: 'Audit Team',
+        due: 'Today',
+        done: false,
+      },
+    ],
+  },
+  {
+    id: 'ws-skill-1',
+    section: 'workstation',
+    head: 'Skills',
+    title: 'FAMES_R_FS_Analysis_Requisition.skill',
+    subtitle: 'Skill · Connected',
+    badgeType: 'icon',
+    pinned: true,
+    docHeading: 'FAMES & R FS ANALYSIS & REQUISITION (FS-REV-001)',
+    docSubheading: '13-Task Draft FS Review & 5-Column Pad-Ready PBC Requisition',
+    docReference: 'SKILL-FS-01',
+    docFields: [
+      { label: 'Status', value: 'Connected in /api/agent' },
+      { label: 'Standard', value: 'ICAB IFRS/IAS, ISA 520, Companies Act 1994' },
+    ],
+    docBody: [
+      'Triggers automatically in chat when asking for FS-REV-001, 13-task review, PBC requisition, or Draft FS analysis.',
+    ],
+    tasks: [
+      {
+        id: 't-skill-1',
+        title: 'Run 13-task review on uploaded client Draft FS',
+        assignee: 'AVENQUIS CoS',
+        due: 'On Demand',
         done: false,
       },
     ],

@@ -64,6 +64,60 @@ function createWindow() {
     return { action: 'allow' };
   });
 
+  win.webContents.on(
+    'will-attach-webview',
+    (_event, preferences) => {
+      delete preferences.preload;
+      preferences.nodeIntegration = false;
+      preferences.contextIsolation = true;
+      preferences.sandbox = true;
+    }
+  );
+
+  win.webContents.on(
+    'did-attach-webview',
+    (_event, guest) => {
+      guest.setWindowOpenHandler(({ url }) => {
+        try {
+          const target = new URL(url);
+
+          if (!['http:', 'https:'].includes(target.protocol)) {
+            return { action: 'deny' };
+          }
+
+          // Allow legitimate authentication popups.
+          if (
+            target.hostname === 'accounts.google.com' ||
+            target.hostname.endsWith('.firebaseapp.com')
+          ) {
+            return {
+              action: 'allow',
+              overrideBrowserWindowOptions: {
+                webPreferences: {
+                  nodeIntegration: false,
+                  contextIsolation: true,
+                  sandbox: true
+                }
+              }
+            };
+          }
+
+          if (!win.isDestroyed()) {
+            win.webContents.send(
+              'open-in-app-tab',
+              target.href
+            );
+          }
+
+          return { action: 'deny' };
+
+        } catch {
+          return { action: 'deny' };
+        }
+      });
+    }
+  );
+
   win.loadURL(DEV_URL);
 }
 

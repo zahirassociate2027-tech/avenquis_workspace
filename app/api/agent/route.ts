@@ -1,5 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
+import fs from 'fs';
+import path from 'path';
+
+const SKILLS_DIR = 'C:\\Users\\RAKIB\\.gemini\\config\\skills';
+
+function loadSkillContext(prompt: string): string {
+  const lower = prompt.toLowerCase();
+  const matched: string[] = [];
+
+  if (
+    /fs-rev-001|requisition|pbc|13[- ]?task|fames-r-fs-analysis|financial statement|draft fs|অডিট রিকুইজিশন|রিকুইজিশন/.test(
+      lower
+    )
+  ) {
+    matched.push('fames-r-fs-analysis-and-requisition');
+  }
+
+  if (matched.length === 0) return '';
+
+  const sections: string[] = [];
+  for (const skillName of matched) {
+    try {
+      const skillPath = path.join(SKILLS_DIR, skillName, 'SKILL.md');
+      if (fs.existsSync(skillPath)) {
+        const content = fs.readFileSync(skillPath, 'utf-8');
+        sections.push(`\n--- ACTIVE SKILL: ${skillName} ---\n${content}\n--- END SKILL ---`);
+      }
+    } catch {
+      // ignore read errors
+    }
+  }
+  return sections.join('\n');
+}
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -120,6 +153,8 @@ export async function POST(req: NextRequest) {
 - When drafting an email, Telegram message, or WhatsApp message ("subject" and "body"), write in natural, polite Bangla by default unless the user explicitly asks for English.
 - Keep technical identifiers (emails, phone numbers, URLs, JSON keys, code snippets, and official form numbers such as Mushak 9.1 or RJSC Form VI) accurate.`;
 
+    const skillContext = loadSkillContext(prompt);
+
     const systemInstruction = `You are AVENQUIS CoS (Chief of Staff), an intelligent Chartered Accountancy, Tax/VAT, RJSC, Audit, and Operations AI Agent.
 Always address the user respectfully as "Mia bhai" (or "মিয়া ভাই" in Bangla), and greet them with Salam ("আসসালামু আলাইকুম মিয়া ভাই" / "Assalamu Alaikum Mia bhai") when starting a conversation or responding to a greeting.
 You understand English, Bengali, and Banglish naturally.
@@ -145,7 +180,7 @@ Rules:
 5. WhatsApp: If the user asks to send a WhatsApp message/reminder, set actionType="send_whatsapp", put phone number with country code in "to" (matched from directory or prompt, else "${ch.whatsappDefaultPhone || '+8801711002233'}"), and write a natural, polite, ready-to-send "body".
 6. Browser: If the user asks to open a portal/website URL (e.g. RJSC, NBR, WhatsApp Web), set actionType="open_browser" and set "url" to the full https:// URL.
 7. Otherwise set actionType="none", leave action fields empty strings, and give a helpful, direct answer in "reply".
-8. Always respond strictly matching the JSON schema.`;
+8. Always respond strictly matching the JSON schema.${skillContext}`;
 
     const fullInput = historyText
       ? `Recent conversation:\n${historyText}\n\nCurrent user request:\n${prompt}`

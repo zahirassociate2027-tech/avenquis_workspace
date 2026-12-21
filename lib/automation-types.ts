@@ -60,6 +60,7 @@ export interface CollectedAutomationItem {
   actionTaken: 'Saved Locally' | 'Saved Locally + Template Replied';
   collectedAt: string;
   sourceUrl?: string;
+  localFiles?: string[];
 }
 
 export interface IncomingWhatsAppItem {

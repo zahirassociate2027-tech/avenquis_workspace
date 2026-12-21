@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -466,7 +466,7 @@ export default function AutomationView({
             </h1>
 
             <span
-              title="Strict 15-minute lock interval (15 × 60 × 1000 ms)"
+              title="Strict 15-minute lock interval (15 Ã— 60 Ã— 1000 ms)"
               className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-[#2e2e35] bg-[#1e1e23] text-[11px] font-mono tabular-nums text-neutral-300 whitespace-nowrap shrink-0"
             >
               <Lock className="w-3 h-3 text-neutral-400" />
@@ -491,7 +491,7 @@ export default function AutomationView({
             </span>
 
             <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 text-[10.5px] font-mono text-emerald-300 whitespace-nowrap shrink-0">
-              Zero AI · Rules Only
+              Zero AI Â· Rules Only
             </span>
           </div>
 
@@ -696,7 +696,7 @@ export default function AutomationView({
                 </div>
               </div>
 
-              {/* COL 2: Wide n8n Hub Card — Channel Collectors */}
+              {/* COL 2: Wide n8n Hub Card â€” Channel Collectors */}
               <div className="min-w-0 flex flex-col items-center">
                 <div
                   ref={collectorsHubRef}
@@ -849,7 +849,7 @@ export default function AutomationView({
                 </div>
               </div>
 
-              {/* COL 3: n8n Square Router Tile — Rule Router */}
+              {/* COL 3: n8n Square Router Tile â€” Rule Router */}
               <div className="min-w-0 flex flex-col items-center">
                 <div
                   ref={routerNodeRef}
@@ -908,7 +908,7 @@ export default function AutomationView({
                       Local Save
                     </div>
                     <div className="text-[10.5px] text-neutral-400 font-mono tabular-nums truncate">
-                      {snapshot?.collectedCount ?? 0} saved ·{' '}
+                      {snapshot?.collectedCount ?? 0} saved Â·{' '}
                       {snapshot?.dedupeCount ?? 0} deduped
                     </div>
                   </div>
@@ -953,7 +953,7 @@ export default function AutomationView({
               </div>
             </div>
 
-            {/* N8N CIRCULAR SUB-NODES ROW (Keywords · File Types · Whitelist) */}
+            {/* N8N CIRCULAR SUB-NODES ROW (Keywords Â· File Types Â· Whitelist) */}
             <div className="relative z-10 mt-6 grid grid-cols-[minmax(0,0.72fr)_minmax(0,1.45fr)_minmax(0,0.68fr)_minmax(0,0.95fr)] gap-x-4 sm:gap-x-6 lg:gap-x-8">
               <div />
               <div className="grid grid-cols-3 gap-2">
@@ -1113,7 +1113,7 @@ export default function AutomationView({
                           <div className="text-[11px] text-neutral-400">
                             {channels[selectedTarget]
                               ? 'Active during 15m cycle'
-                              : 'Disabled — API is never called'}
+                              : 'Disabled â€” API is never called'}
                           </div>
                         </div>
                         <button
@@ -1185,7 +1185,7 @@ export default function AutomationView({
                           <div className="text-[11px] text-neutral-400">
                             {channels.whatsapp
                               ? 'Active during 15m cycle'
-                              : 'Disabled — queue untouched'}
+                              : 'Disabled â€” queue untouched'}
                           </div>
                         </div>
                         <button
@@ -1246,7 +1246,7 @@ export default function AutomationView({
                   {selectedTarget === 'rules' && (
                     <div className="space-y-3.5">
                       <div className="p-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-[11px] text-emerald-200">
-                        100% deterministic rule matching — zero AI / LLM calls.
+                        100% deterministic rule matching â€” zero AI / LLM calls.
                       </div>
 
                       <div>
@@ -1296,8 +1296,22 @@ export default function AutomationView({
                         type="button"
                         disabled={actionPending}
                         onClick={() => {
-                          handleSaveWhitelist();
-                          handleSaveRules();
+                          void onSaveConfig({
+                            permissions: {
+                              whitelist: parseCsvList(
+                                activeDraft.whitelistText, false
+                              ),
+                            },
+                            rules: {
+                              keywords: parseCsvList(
+                                activeDraft.keywordsText, false
+                              ),
+                              extensions: parseCsvList(
+                                activeDraft.extensionsText, true
+                              ),
+                              templateReply: activeDraft.templateReply,
+                            },
+                          });
                         }}
                         className="w-full py-1.5 rounded-lg bg-[#2563eb] text-white hover:bg-[#1d4ed8] text-xs font-medium disabled:opacity-50"
                       >
@@ -1428,7 +1442,7 @@ export default function AutomationView({
               </div>
             ) : (
               <span className="text-[11px] font-mono tabular-nums text-neutral-400">
-                {snapshot?.logs.length ?? 0} events ·{' '}
+                {snapshot?.logs.length ?? 0} events Â·{' '}
                 {snapshot?.collectedCount ?? 0} collected
               </span>
             )}
@@ -1608,3 +1622,4 @@ export default function AutomationView({
     </main>
   );
 }
+

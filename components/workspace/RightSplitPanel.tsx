@@ -286,7 +286,7 @@ function openExternalDesktop(url) {
   return false;
 }
 
-export default function RightSplitPanel({
+function RightSplitPanelInstance({
   tabs,
   activeTabId,
   maximized,
@@ -371,6 +371,21 @@ export default function RightSplitPanel({
 
   const browserFitRef = useRef<HTMLDivElement>(null);
 
+  const [guestCanGoBack, setGuestCanGoBack] = useState(false);
+  const [guestCanGoForward, setGuestCanGoForward] = useState(false);
+
+  const getGuest = () =>
+    browserFitRef.current?.querySelector('webview') as
+      (HTMLElement & {
+        getURL: () => string;
+        canGoBack: () => boolean;
+        canGoForward: () => boolean;
+        goBack: () => void;
+        goForward: () => void;
+        reload: () => void;
+      }) | null | undefined;
+
+
   useEffect(() => {
     const container = browserFitRef.current;
     if (!container || !isDesktopRuntime) return;
@@ -405,7 +420,24 @@ export default function RightSplitPanel({
     const observer = new ResizeObserver(scheduleFit);
 
     observer.observe(container);
-    webview.addEventListener('dom-ready', fitContent);
+    const syncGuestNavigation = () => {
+    try {
+      const guest = getGuest();
+      if (!guest) return;
+
+      setBrowserAddressInput(guest.getURL());
+      setGuestCanGoBack(guest.canGoBack());
+      setGuestCanGoForward(guest.canGoForward());
+    } catch {
+      // Guest still loading.
+    }
+  };
+
+  webview.addEventListener('dom-ready', fitContent);
+  webview.addEventListener('dom-ready', syncGuestNavigation);
+  webview.addEventListener('did-navigate', syncGuestNavigation);
+  webview.addEventListener('did-navigate-in-page', syncGuestNavigation);
+
 
     fitContent();
 
@@ -413,6 +445,9 @@ export default function RightSplitPanel({
       clearTimeout(timer);
       observer.disconnect();
       webview.removeEventListener('dom-ready', fitContent);
+   webview.removeEventListener('dom-ready', syncGuestNavigation);
+   webview.removeEventListener('did-navigate', syncGuestNavigation);
+   webview.removeEventListener('did-navigate-in-page', syncGuestNavigation);
     };
 
   }, [
@@ -921,6 +956,24 @@ export default function RightSplitPanel({
   };
 
   const navigateHistoryStep = (delta: -1 | 1) => {
+    if (isDesktopRuntime) {
+      try {
+        const guest = getGuest();
+
+        if (delta < 0 && guest?.canGoBack()) {
+          guest.goBack();
+          return;
+        }
+
+        if (delta > 0 && guest?.canGoForward()) {
+          guest.goForward();
+          return;
+        }
+      } catch {
+        // Use workspace history as fallback.
+      }
+    }
+
     const nextIdx = browserHistoryIdx + delta;
     if (nextIdx < 0 || nextIdx >= browserHistory.length) return;
     setBrowserHistoryIdx(nextIdx);
@@ -1525,7 +1578,7 @@ export default function RightSplitPanel({
             >
               <button
                 type="button"
-                disabled={browserHistoryIdx <= 0}
+                disabled={!guestCanGoBack && browserHistoryIdx <= 0}
                 onClick={() => navigateHistoryStep(-1)}
                 title="Back"
                 aria-label="Back"
@@ -1535,7 +1588,7 @@ export default function RightSplitPanel({
               </button>
               <button
                 type="button"
-                disabled={browserHistoryIdx >= browserHistory.length - 1}
+                disabled={!guestCanGoForward && browserHistoryIdx >= browserHistory.length - 1}
                 onClick={() => navigateHistoryStep(1)}
                 title="Forward"
                 aria-label="Forward"
@@ -1546,7 +1599,17 @@ export default function RightSplitPanel({
               <button
                 type="button"
                 onClick={() => {
-                  setBrowserReloadTick((t) => t + 1);
+                  if (isDesktopRuntime) {
+    try {
+      const guest = getGuest();
+      if (guest) {
+        guest.reload();
+        return;
+      }
+    } catch {}
+  }
+
+  setBrowserReloadTick((t) => t + 1);
                   if (!isDesktopRuntime && browserMode === 'reader') {
                     if (browseSnapshot?.searchQuery) {
                       void runWebSearch(browseSnapshot.searchQuery, {
@@ -2322,3 +2385,42 @@ export default function RightSplitPanel({
 }
 
 
+
+
+export default function RightSplitPanel(
+  props: RightSplitPanelProps
+) {
+  if (props.tabs.length === 0) {
+    return <RightSplitPanelInstance {...props} />;
+  }
+
+  const selectedId =
+    props.tabs.find(t => t.id === props.activeTabId)?.id ??
+    props.tabs[0].id;
+
+  return (
+    <div className="relative flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden">
+      {props.tabs.map(tab => {
+        const selected = tab.id === selectedId;
+
+        return (
+          <div
+            key={tab.id}
+            aria-hidden={!selected}
+            className="absolute inset-0 flex w-full h-full min-w-0 min-h-0"
+            style={{
+              visibility: selected ? 'visible' : 'hidden',
+              pointerEvents: selected ? 'auto' : 'none',
+              zIndex: selected ? 1 : 0
+            }}
+          >
+            <RightSplitPanelInstance
+              {...props}
+              activeTabId={tab.id}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
