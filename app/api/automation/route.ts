@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      switch (body.action) {
+      switch (body.action as string) {
       case 'start': {
         const snapshot = await startAutomationScheduler();
         return NextResponse.json({ ok: true, snapshot });

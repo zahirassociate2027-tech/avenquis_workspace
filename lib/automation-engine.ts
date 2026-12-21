@@ -1,3 +1,4 @@
+import { fetchLiveWhatsAppItems } from '@/lib/automation-wa-live';
 
 import {
   reviewDownloadsEnabled,
@@ -928,6 +929,16 @@ let actionDetail = localFiles.length
         })
       );
     } else {
+      try {
+        const incoming = await fetchLiveWhatsAppItems(config.permissions.whitelist);
+        for (const item of incoming) {
+          if (!processedIds.has('whatsapp:'+item.id) && !runtime.whatsappQueue.some(q=>q.id===item.id)) {
+            enqueueWhatsAppItem(item);
+          }
+        }
+      } catch {
+        cycleLogs.push(makeLog({channel:'WhatsApp',itemTitle:'Live collector',senderOrOwner:'System',matchedRule:'Signed webhook/store',permissionDecision:'Blocked',lockEvent:'Permission Check',actionTaken:'Live source unavailable; check configuration',severity:'warning'}));
+      }
       const queued = runtime.whatsappQueue.splice(
         0,
         runtime.whatsappQueue.length

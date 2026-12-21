@@ -1,5 +1,17 @@
 [
   {
+    "id": "log-1797890391747-amg7n8",
+    "timestamp": "2026-12-21T21:59:51.747Z",
+    "channel": "System",
+    "itemTitle": "15m Lock Loop Stopped",
+    "senderOrOwner": "Scheduler",
+    "matchedRule": "Interval Cleared",
+    "permissionDecision": "Paused by User",
+    "lockEvent": "Cycle Completed",
+    "actionTaken": "Scheduler Idle",
+    "severity": "info"
+  },
+  {
     "id": "log-1797883334627-chuxt6",
     "timestamp": "2026-12-21T20:02:14.627Z",
     "channel": "System",

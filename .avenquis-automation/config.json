@@ -1,5 +1,5 @@
 {
-  "schedulerEnabled": true,
+  "schedulerEnabled": false,
   "permissions": {
     "channels": {
       "gmail": true,
@@ -61,7 +61,46 @@
       "+8801945678427",
       "+8801958299234",
       "+8801966552277",
-      "+8801976743374"
+      "+8801976743374",
+      "2024010000246@seu.edu.bd",
+      "abir.rahman1995@gmail.com",
+      "arifhossintc@gmail.com",
+      "aslam@shashabd.com",
+      "blackholenews007@gmail.com",
+      "brlsankar@gmail.com",
+      "cfo.silcopharma@gmail.com",
+      "cs@malekspinning.com",
+      "cs@rahimtextile.com",
+      "farzanasiddiqua740@gmail.com",
+      "fouziasonia0@gmail.com",
+      "hasan.bol@bangla.net.bd",
+      "hasib.fico@gmail.com",
+      "hksumon83@gmail.com",
+      "hrtex_cs@pride-grp.com",
+      "info@bdvirtual.net",
+      "info@envoytextiles.com",
+      "investorrelationship@paramountgroupbd.com",
+      "isratjahanritu159@gmail.com",
+      "kaziarifhasan31@gmail.com",
+      "mdshakib2918@gmail.com",
+      "meeraseed@yahoo.com",
+      "meeraseedlimited@gmail.com",
+      "ministerriead@gmail.com",
+      "mmalam.chowdhury77@gmail.com",
+      "moonkhanlohani55@gmail.com",
+      "muhammadrezaul.karim@sc.com",
+      "n.haque19@yahoo.com",
+      "nayan.macrom@gmail.com",
+      "rezaul@azizpipes.com",
+      "rjrakib956@gmail.com",
+      "sanandapaul137@gmail.com",
+      "shahriar.bol@bangla.net.bd",
+      "share@gphispat.com.bd",
+      "sharifsiam110@gmail.com",
+      "sohageedibd@gmail.com",
+      "towhid1953@gmail.com",
+      "trt.tinku@gmail.com",
+      "vantage.trs@gmail.com"
     ]
   },
   "rules": {
@@ -80,5 +119,5 @@
     ],
     "templateReply": "Thank you. Your document/request has been received and logged by our compliance desk for processing. We will follow up shortly."
   },
-  "updatedAt": "2026-12-21T19:32:14.602Z"
+  "updatedAt": "2026-12-21T22:01:46.067Z"
 }
