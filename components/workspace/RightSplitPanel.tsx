@@ -275,7 +275,7 @@ function computeLineDiff(
 }
 
 
-function openExternalDesktop(url) {
+function openExternalDesktop(url: string) {
   try {
     const api = window.avenquisDesktop;
     if (api && typeof api.openExternal === 'function') {
