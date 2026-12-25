@@ -1,0 +1,50 @@
+﻿import { NextRequest, NextResponse } from "next/server";
+import fs from "fs";
+import path from "path";
+
+const OUTPUT_DIR = "D:\\My formate\\output\\convert";
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const file = searchParams.get("file");
+
+  if (!file) {
+    return NextResponse.json({ error: "Missing file" }, { status: 400 });
+  }
+
+  const safeFile = path.basename(file);
+  const filePath = path.join(OUTPUT_DIR, safeFile);
+
+  if (!fs.existsSync(filePath)) {
+    return NextResponse.json(
+      { error: "File not found", path: filePath },
+      { status: 404 }
+    );
+  }
+
+  const stat = fs.statSync(filePath);
+  if (stat.size === 0) {
+    return NextResponse.json({ error: "Empty file" }, { status: 500 });
+  }
+
+  const ext = path.extname(safeFile).toLowerCase();
+  const mime =
+    ext === ".pdf"
+      ? "application/pdf"
+      : ext === ".docx"
+      ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      : ext === ".xlsx"
+      ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      : "application/octet-stream";
+
+  const data = fs.readFileSync(filePath);
+  return new NextResponse(data, {
+    status: 200,
+    headers: {
+      "Content-Type": mime,
+      "Content-Length": String(stat.size),
+      "Content-Disposition": `inline; filename="${safeFile}"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}

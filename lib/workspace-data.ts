@@ -89,6 +89,7 @@ export interface ChatActionPayload {
 }
 
 export interface ChatMessage {
+  convertedFiles?: { name: string; url: string }[];
   id: string;
   role: 'user' | 'assistant';
   content: string;

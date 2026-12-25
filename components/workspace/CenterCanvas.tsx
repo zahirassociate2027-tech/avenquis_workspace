@@ -37,6 +37,7 @@ interface CenterCanvasProps {
   activeNav: NavItemId;
   splitOpen: boolean;
   onOpenSplit: () => void;
+  onPreviewConverted?: (url: string) => void;
   messages: ChatMessage[];
   isThinking?: boolean;
   onExecuteActionCard?: (messageId: string) => void;
@@ -94,6 +95,7 @@ export default function CenterCanvas({
   activeNav,
   splitOpen,
   onOpenSplit,
+  onPreviewConverted,
   messages,
   isThinking = false,
   onExecuteActionCard,
@@ -506,6 +508,38 @@ export default function CenterCanvas({
                     <p className="text-[14px] text-neutral-200 leading-relaxed whitespace-pre-line">
                       {msg.content}
                     </p>
+                    {msg.convertedFiles?.map(file => (
+                      <div key={file.url} className="flex gap-4 text-sm">
+                        <a
+                          href={file.url}
+                          download={file.name}
+                          className="text-blue-400 hover:underline"
+                          onClick={async e => {
+                            const save = window.avenquisDesktop?.saveConvertedFile;
+                            if (!save) return;
+                            e.preventDefault();
+                            const result = await save(file.url);
+                            if (!result.ok && !result.cancelled) {
+                              alert(result.error || 'Download failed');
+                            }
+                          }}
+                        >
+                          Download {file.name}
+                        </a>
+
+                        <button
+                          type="button"
+                          className="text-blue-400 hover:underline"
+                          onClick={() => {
+                            const url = new URL(file.url, window.location.origin);
+                            url.searchParams.set('preview', '1');
+                            onPreviewConverted?.(url.href);
+                          }}
+                        >
+                          Preview
+                        </button>
+                      </div>
+                    ))}
                     {msg.actionCard && (
                       <div className="bg-[#18181b] border border-[#2c2c34] rounded-xl p-3.5 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

@@ -371,6 +371,11 @@ function RightSplitPanelInstance({
       : null;
   const effectiveBrowserUrl = explicitTabUrl ?? browserUrl;
 
+  const isConverterPreview =
+    /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/api\/workspace\/convert\?/i
+      .test(effectiveBrowserUrl) &&
+    /[?&]preview=1(?:&|$)/.test(effectiveBrowserUrl);
+
   const browserFitRef = useRef<HTMLDivElement>(null);
 
   const [guestCanGoBack, setGuestCanGoBack] = useState(false);
@@ -400,15 +405,22 @@ function RightSplitPanelInstance({
     if (!webview) return;
 
     let timer: ReturnType<typeof setTimeout>;
+    let lastAppliedZoom: number | null = null;
 
     const fitContent = () => {
       const width = container.clientWidth;
       if (width <= 0) return;
 
-      const zoom = Math.max(0.5, Math.min(1, width / 1120));
+      const zoom = isConverterPreview
+        ? 1
+        : Math.max(0.5, Math.min(1, width / 1120));
+
+      if (lastAppliedZoom !== null &&
+          Math.abs(lastAppliedZoom - zoom) < 0.02) return;
 
       try {
         webview.setZoomFactor(zoom);
+        lastAppliedZoom = zoom;
       } catch {
         // Wait until the Electron guest is ready.
       }
@@ -1758,7 +1770,9 @@ function RightSplitPanelInstance({
                     {React.createElement('webview', {
                       key: `${effectiveBrowserUrl}-${browserReloadTick}`,
                       src: effectiveBrowserUrl,
-                      partition: 'persist:avenquis-workspace',
+                      partition: isConverterPreview
+                        ? 'avenquis-converter-preview'
+                        : 'persist:avenquis-workspace',
                       useragent:
                         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
                       allowpopups: 'true',

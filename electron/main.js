@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -118,6 +118,10 @@ function createWindow() {
     }
   );
 
+  win.webContents.once('did-finish-load', () => {
+    win.webContents.setZoomFactor(1);
+  });
+
   win.loadURL(DEV_URL);
 }
 
@@ -126,6 +130,59 @@ ipcMain.handle('open-external', async (_event, url) => {
     return openInSystemChrome(url);
   } catch {
     return false;
+  }
+});
+
+ipcMain.handle('save-converted-file', async (event, url) => {
+  try {
+    if (!event.senderFrame ||
+        event.senderFrame !== event.sender.mainFrame ||
+        new URL(event.senderFrame.url).origin !== new URL(DEV_URL).origin) {
+      throw new Error('Unauthorized request');
+    }
+
+    const u = new URL(url, DEV_URL);
+    if (u.origin !== new URL(DEV_URL).origin ||
+        u.pathname !== '/api/workspace/convert') {
+      throw new Error('Invalid converter URL');
+    }
+
+    const id = u.searchParams.get('id') || '';
+    const name = u.searchParams.get('file') || '';
+
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ||
+        !['converted.docx', 'converted.xlsx', 'converted.pdf'].includes(name)) {
+      throw new Error('Invalid file');
+    }
+
+    const base = fs.realpathSync(
+      path.join(app.getPath('appData'), '..', 'Local',
+        'AVENQUIS', 'Local-Converter')
+    );
+
+    const source = fs.realpathSync(path.join(base, id, name));
+
+    const relative = path.relative(base, source);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      throw new Error('Invalid file location');
+    }
+
+    const result = await dialog.showSaveDialog({
+      defaultPath: path.join(app.getPath('downloads'), name),
+      filters: [{
+        name: 'Converted document',
+        extensions: [path.extname(name).slice(1)]
+      }]
+    });
+
+    if (result.canceled || !result.filePath) {
+      return { ok: false, cancelled: true };
+    }
+
+    fs.copyFileSync(source, result.filePath);
+    return { ok: true, path: result.filePath };
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
   }
 });
 

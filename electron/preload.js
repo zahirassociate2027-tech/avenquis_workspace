@@ -2,6 +2,8 @@
 
 contextBridge.exposeInMainWorld('avenquisDesktop', {
   isDesktop: true,
+  saveConvertedFile: (url) =>
+    ipcRenderer.invoke('save-converted-file', url),
 
   onOpenInAppTab: callback => {
     const listener = (_event, url) => {

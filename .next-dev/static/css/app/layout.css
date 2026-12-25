@@ -120,6 +120,7 @@
     --animate-spin: spin 1s linear infinite;
     --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     --blur-xs: 4px;
+    --blur-md: 12px;
     --default-transition-duration: 150ms;
     --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     --default-font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -441,8 +442,8 @@
   .m-1 {
     margin: calc(var(--spacing) * 1);
   }
-  .mx-3 {
-    margin-inline: calc(var(--spacing) * 3);
+  .mx-4 {
+    margin-inline: calc(var(--spacing) * 4);
   }
   .mx-auto {
     margin-inline: auto;
@@ -799,9 +800,6 @@
   .max-w-\[560px\] {
     max-width: 560px;
   }
-  .max-w-\[580px\] {
-    max-width: 580px;
-  }
   .max-w-\[660px\] {
     max-width: 660px;
   }
@@ -1116,6 +1114,9 @@
   .rounded-2xl {
     border-radius: var(--radius-2xl);
   }
+  .rounded-3xl {
+    border-radius: var(--radius-3xl);
+  }
   .rounded-full {
     border-radius: calc(infinity * 1px);
   }
@@ -1238,6 +1239,9 @@
   }
   .border-\[\#2c2e34\] {
     border-color: #2c2e34;
+  }
+  .border-\[\#2d2d33\] {
+    border-color: #2d2d33;
   }
   .border-\[\#2d2d34\] {
     border-color: #2d2d34;
@@ -1407,9 +1411,6 @@
   .border-\[\#34363d\] {
     border-color: #34363d;
   }
-  .border-\[\#35353a\] {
-    border-color: #35353a;
-  }
   .border-\[\#35353b\] {
     border-color: #35353b;
   }
@@ -1479,8 +1480,8 @@
   .border-\[\#343438\] {
     border-color: #343438;
   }
-  .border-\[\#343439\] {
-    border-color: #343439;
+  .border-\[\#383840\] {
+    border-color: #383840;
   }
   .border-\[\#383842\] {
     border-color: #383842;
@@ -1583,9 +1584,6 @@
   }
   .bg-\[\#0d0d0f\] {
     background-color: #0d0d0f;
-  }
-  .bg-\[\#1a1a1c\]\/95 {
-    background-color: color-mix(in oklab, #1a1a1c 95%, transparent);
   }
   .bg-\[\#1a1a1d\] {
     background-color: #1a1a1d;
@@ -1737,6 +1735,9 @@
   .bg-\[\#18181b\] {
     background-color: #18181b;
   }
+  .bg-\[\#18181b\]\/95 {
+    background-color: color-mix(in oklab, #18181b 95%, transparent);
+  }
   .bg-\[\#18181c\] {
     background-color: #18181c;
   }
@@ -1847,6 +1848,9 @@
   }
   .bg-\[\#222226\] {
     background-color: #222226;
+  }
+  .bg-\[\#222226\]\/95 {
+    background-color: color-mix(in oklab, #222226 95%, transparent);
   }
   .bg-\[\#222227\] {
     background-color: #222227;
@@ -2573,8 +2577,8 @@
     --tw-shadow: 0 14px 38px var(--tw-shadow-color, rgba(0,0,0,0.65));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
-  .shadow-\[0_18px_42px_rgba\(0\,0\,0\,0\.52\)\] {
-    --tw-shadow: 0 18px 42px var(--tw-shadow-color, rgba(0,0,0,0.52));
+  .shadow-\[0_20px_50px_rgba\(0\,0\,0\,0\.6\)\] {
+    --tw-shadow: 0 20px 50px var(--tw-shadow-color, rgba(0,0,0,0.6));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   .shadow-inner {
@@ -2631,6 +2635,10 @@
   }
   .filter {
     filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
+  }
+  .backdrop-blur-md {
+    --tw-backdrop-blur: blur(var(--blur-md));
+    backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
   }
   .backdrop-blur-xs {
     --tw-backdrop-blur: blur(var(--blur-xs));
@@ -2777,9 +2785,9 @@
       color: var(--color-neutral-600);
     }
   }
-  .focus-within\:border-\[\#4b4b53\] {
+  .focus-within\:border-\[\#4d7cff\]\/70 {
     &:focus-within {
-      border-color: #4b4b53;
+      border-color: color-mix(in oklab, #4d7cff 70%, transparent);
     }
   }
   .focus-within\:border-\[\#6a90ff\] {
@@ -2807,9 +2815,9 @@
       border-color: #474750;
     }
   }
-  .focus-within\:bg-\[\#28282c\] {
+  .focus-within\:bg-\[\#25252a\] {
     &:focus-within {
-      background-color: #28282c;
+      background-color: #25252a;
     }
   }
   .focus-within\:bg-\[\#303134\] {
@@ -2820,6 +2828,12 @@
   .focus-within\:opacity-100 {
     &:focus-within {
       opacity: 100%;
+    }
+  }
+  .focus-within\:shadow-\[0_20px_50px_rgba\(45\,104\,248\,0\.12\)\] {
+    &:focus-within {
+      --tw-shadow: 0 20px 50px var(--tw-shadow-color, rgba(45,104,248,0.12));
+      box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
     }
   }
   .hover\:border-\[\#3d3d43\] {

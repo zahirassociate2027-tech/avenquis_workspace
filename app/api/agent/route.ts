@@ -5,19 +5,70 @@ import path from 'path';
 
 const SKILLS_DIR = 'C:\\Users\\RAKIB\\.gemini\\config\\skills';
 
+const SKILL_RULES: { name: string; pattern: RegExp }[] = [
+  {
+    name: 'fames-r-fs-analysis-and-requisition',
+    pattern: /fs-rev-001|requisition|pbc|13[- ]?task|fames-r-fs-analysis|financial statement|draft fs|অডিট রিকুইজিশন|রিকুইজিশন/,
+  },
+  {
+    name: 'fames-r-balance-confirmations',
+    pattern: /balance confirmation|isa 505|bank confirmation|payable confirmation|receivable confirmation|কনফার্মেশন/,
+  },
+  {
+    name: 'fames-r-engagement-letters',
+    pattern: /engagement letter|eoi|consent|acceptance|isa 210|authorization letter|এনগেজমেন্ট/,
+  },
+  {
+    name: 'fames-r-accounts-formatter',
+    pattern: /format accounts|accounts formatter|8[- ]?sheet|century gothic/,
+  },
+  {
+    name: 'fames-r-accounts-preparation',
+    pattern: /accounts preparation|prepare draft|draft accounts/,
+  },
+  {
+    name: 'fames-r-accounts-review',
+    pattern: /accounts review|fs review|tie-out|comparative|অ্যাকাউন্টস রিভিউ/,
+  },
+  {
+    name: 'fames-r-audit-review',
+    pattern: /audit review|file review|working paper review|অডিট রিভিউ/,
+  },
+  {
+    name: 'fames-r-format-review',
+    pattern: /format review|layout review|formatting check|ফরম্যাট রিভিউ/,
+  },
+  {
+    name: 'fames-r-audit-workflow',
+    pattern: /start task 0?[1-6]|audit workflow/,
+  },
+  {
+    name: 'fames-r-post-draft-automation',
+    pattern: /auto run|post-draft|format to file closing|অটো রান/,
+  },
+  {
+    name: 'fames-r-received-docs-and-workings',
+    pattern: /document receipt|received docs|a-01|a-16|working paper|ওয়ার্কিং পেপার/,
+  },
+  {
+    name: 'individual-tax-return',
+    pattern: /tax return|income tax|client profile|ita 2023|ereturn|e-return|ট্যাক্স|রিটার্ন/,
+  },
+  {
+    name: 'dse-market-analyst',
+    pattern: /\bdse\b|dsex|ds30|dhaka stock|share market|শেয়ার/,
+  },
+];
+
 function loadSkillContext(prompt: string): string {
   const lower = prompt.toLowerCase();
-  const matched: string[] = [];
+  const matched: string[] = ['gemini-spark-instructions'];
 
-  if (
-    /fs-rev-001|requisition|pbc|13[- ]?task|fames-r-fs-analysis|financial statement|draft fs|অডিট রিকুইজিশন|রিকুইজিশন/.test(
-      lower
-    )
-  ) {
-    matched.push('fames-r-fs-analysis-and-requisition');
+  for (const rule of SKILL_RULES) {
+    if (rule.pattern.test(lower) && !matched.includes(rule.name)) {
+      matched.push(rule.name);
+    }
   }
-
-  if (matched.length === 0) return '';
 
   const sections: string[] = [];
   for (const skillName of matched) {

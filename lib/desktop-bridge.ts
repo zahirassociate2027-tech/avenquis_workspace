@@ -1,4 +1,11 @@
 export interface AvenquisDesktopBridge {
+  saveConvertedFile?: (url: string) => Promise<{
+    ok: boolean;
+    cancelled?: boolean;
+    path?: string;
+    error?: string;
+  }>;
+  openExternal?: (url: string) => Promise<boolean>;
   isDesktop: boolean;
   getInfo: () => Promise<{
     isDesktop: boolean;

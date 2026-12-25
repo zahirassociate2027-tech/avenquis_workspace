@@ -43,6 +43,8 @@
     "supabase",
     "Superpowers-7.1.0-v4",
     "Clients",
-    "audit-clients"
+    "audit-clients",
+    "backup-electron-20261222-001600",
+    "backup-sizing-20261222-002148"
   ]
 }

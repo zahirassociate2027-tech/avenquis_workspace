@@ -1128,7 +1128,11 @@ export default function CodexWorkspace() {
     );
   };
 
-  const handleSubmitPrompt = (promptText: string, attachments: string[]) => {
+  const handleSubmitPrompt = (
+    promptText: string,
+    attachments: string[],
+    files: File[] = []
+  ) => {
     const now = formatClock();
     const contextLabel =
       contextSource === 'project' && selectedProject
@@ -1149,6 +1153,104 @@ export default function CodexWorkspace() {
       : selectedModel.name;
 
     setMessages((prev) => [...prev, userMsg]);
+
+    // Local document conversion fast path (only when user asks to convert)
+    const isConversionRequest =
+      files.length > 0 &&
+      /\b(convert|conversion|to pdf|to docx?|to xlsx|to xlxs|to excel|to word)\b/i.test(
+        promptText
+      );
+
+    if (isConversionRequest) {
+      const targetFile = files[0];
+      const isPdf = /\.pdf$/i.test(targetFile.name);
+      const isDocx = /\.docx$/i.test(targetFile.name);
+      const isXlsx = /\.xlsx$/i.test(targetFile.name);
+
+      let wantDoc = /\b(docx?|word)\b/i.test(promptText);
+      let wantExcel = /\b(xlsx|xlxs|xls|excel)\b/i.test(promptText);
+      let wantPdf = /\bpdf\b/i.test(promptText);
+
+      if (isPdf && !wantDoc && !wantExcel && /\b(convert|conversion|both)\b/i.test(promptText)) {
+        wantDoc = true;
+        wantExcel = true;
+      }
+      if ((isDocx || isXlsx) && !wantPdf && /\b(convert|conversion)\b/i.test(promptText)) {
+        wantPdf = true;
+      }
+
+      const reply = (
+        content: string,
+        convertedFiles?: { name: string; url: string }[]
+      ) => {
+        setMessages(prev => [...prev, {
+          id: `converter-${Date.now()}`,
+          role: 'assistant',
+          content,
+          timestamp: formatClock(),
+          modelLabel: 'Local Converter',
+          convertedFiles
+        }]);
+      };
+
+      if (approvalMode === 'Read-only') {
+        reply('Conversion is disabled in Read-only mode.');
+        return;
+      }
+
+      if (files.length !== 1 || (!isPdf && !isDocx && !isXlsx)) {
+        reply('Please attach one PDF, DOCX, or XLSX file at a time.');
+        return;
+      }
+
+      if (isPdf && !wantDoc && !wantExcel) {
+        reply('Specify the output format: DOCX, XLSX, or both.');
+        return;
+      }
+
+      if ((isDocx || isXlsx) && !wantPdf) {
+        reply('Specify the output format: PDF.');
+        return;
+      }
+
+      setIsAgentThinking(true);
+
+      void (async () => {
+        try {
+          const form = new FormData();
+          form.append('file', targetFile);
+          form.append('docx', String(wantDoc));
+          form.append('xlsx', String(wantExcel));
+          form.append('pdf', String(wantPdf));
+
+          const res = await fetch('/api/workspace/convert', {
+            method: 'POST',
+            body: form
+          });
+
+          const result = await res.json().catch(() => {
+            throw new Error(
+              `Converter API returned HTTP ${res.status} without valid JSON.`
+            );
+          });
+
+          if (!res.ok || !result.ok) {
+            throw new Error(result.error || 'Conversion failed.');
+          }
+
+          reply(
+            'Conversion completed locally. Output files passed readback validation.',
+            result.files
+          );
+        } catch (err) {
+          reply(err instanceof Error ? err.message : 'Conversion failed.');
+        } finally {
+          setIsAgentThinking(false);
+        }
+      })();
+
+      return;
+    }
 
     // Explicit quick WhatsApp command fast path
     const whatsappCmd = parseWhatsAppChatCommand(promptText);
@@ -1196,11 +1298,32 @@ export default function CodexWorkspace() {
 
     void (async () => {
       try {
+        let finalPrompt = promptText;
+        if (files.length > 0) {
+          const extractForm = new FormData();
+          for (const f of files) {
+            extractForm.append('files', f);
+          }
+          const extractRes = await fetch('/api/workspace/extract', {
+            method: 'POST',
+            body: extractForm,
+          });
+          if (extractRes.ok) {
+            const extractData = (await extractRes.json()) as {
+              ok?: boolean;
+              extractedText?: string;
+            };
+            if (extractData.ok && extractData.extractedText) {
+              finalPrompt = `${promptText}\n\nAttached File Contents:\n${extractData.extractedText}`;
+            }
+          }
+        }
+
         const res = await fetch('/api/agent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            prompt: promptText,
+            prompt: finalPrompt,
             responseLanguage: 'bn',
             contextLabel,
             approvalMode,
@@ -2041,6 +2164,7 @@ export default function CodexWorkspace() {
                     setSplitOpen(true);
                     setMobilePane('tools');
                   }}
+                  onPreviewConverted={handleOpenBuiltInBrowser}
                   messages={messages}
                   isThinking={isAgentThinking}
                   onExecuteActionCard={(id) => void handleExecuteActionCard(id)}

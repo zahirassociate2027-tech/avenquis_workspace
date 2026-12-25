@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  clearAutomationLogs,
   enqueueWhatsAppItem,
   getAutomationStatusSnapshot,
   runAutomationCycle,
@@ -143,7 +142,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      switch (body.action as string) {
+      switch (body.action) {
       case 'start': {
         const snapshot = await startAutomationScheduler();
         return NextResponse.json({ ok: true, snapshot });
@@ -172,11 +171,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true, snapshot });
       }
 
-      case 'clear-logs': {
-        await clearAutomationLogs();
-        const snapshot = await getAutomationStatusSnapshot();
-        return NextResponse.json({ ok: true, snapshot });
-      }
 
       case 'ingest-whatsapp': {
         const ev = body.whatsappEvent;

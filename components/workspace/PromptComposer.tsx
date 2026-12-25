@@ -31,7 +31,7 @@ interface PromptComposerProps {
   onChangeApprovalMode: (mode: ApprovalMode) => void;
   selectedModel: ModelOption;
   onSelectModel: (model: ModelOption) => void;
-  onSubmitPrompt: (prompt: string, attachments: string[]) => void;
+  onSubmitPrompt: (prompt: string, attachments: string[], files?: File[]) => void;
   quotedDraft?: { id: number; text: string } | null;
 }
 
@@ -56,6 +56,7 @@ export default function PromptComposer({
   const [prompt, setPrompt] = useState('');
   const [lastQuotedId, setLastQuotedId] = useState<number | null>(null);
   const [attachments, setAttachments] = useState<string[]>([]);
+  const documentFiles = useRef<Map<string, File>>(new Map());
   const [pastedImages, setPastedImages] = useState<
     { id: string; name: string; dataUrl: string }[]
   >([]);
@@ -122,7 +123,12 @@ export default function PromptComposer({
       ...attachments,
       ...pastedImages.map((img) => img.dataUrl),
     ];
-    onSubmitPrompt(trimmed || '[Screenshot attached]', allAttachments);
+    const selectedFiles = attachments.flatMap(name => {
+      const file = documentFiles.current.get(name);
+      return file ? [file] : [];
+    });
+    onSubmitPrompt(trimmed || '[Screenshot attached]', allAttachments, selectedFiles);
+    documentFiles.current.clear();
     setPrompt('');
     setAttachments([]);
     setPastedImages([]);
@@ -146,6 +152,7 @@ export default function PromptComposer({
         };
         reader.readAsDataURL(file);
       } else if (file.name) {
+        documentFiles.current.set(file.name, file);
         handled = true;
         setAttachments((prev) =>
           prev.includes(file.name) ? prev : [...prev, file.name]
@@ -195,10 +202,10 @@ export default function PromptComposer({
   return (
     <div
       ref={containerRef}
-      className="w-full max-w-[580px] mx-auto px-4 pb-5 pt-2 relative select-none"
+      className="w-full max-w-[720px] mx-auto px-4 pb-5 pt-2 relative select-none"
     >
       {/* Upper Context Selector Tray */}
-      <div className="mx-3 bg-[#1a1a1c]/95 border border-b-0 border-[#28282c] rounded-t-2xl px-4 pt-2.5 pb-4 -mb-2.5 flex items-center gap-5 relative">
+      <div className="mx-4 bg-[#18181b]/95 backdrop-blur-md border border-b-0 border-[#2d2d33] rounded-t-2xl px-4 pt-2.5 pb-4 -mb-2.5 flex items-center gap-5 relative">
         <button
           type="button"
           onClick={() => {
@@ -277,7 +284,7 @@ export default function PromptComposer({
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        className="relative z-10 bg-[#262629] border border-[#35353a] rounded-2xl px-4 pt-3.5 pb-2.5 shadow-[0_18px_42px_rgba(0,0,0,0.52)] focus-within:border-[#4b4b53] focus-within:bg-[#28282c] transition-all duration-200"
+        className="relative z-10 bg-[#222226]/95 backdrop-blur-md border border-[#383840] rounded-3xl px-5 pt-4 pb-3 shadow-[0_20px_50px_rgba(0,0,0,0.6)] focus-within:border-[#4d7cff]/70 focus-within:bg-[#25252a] focus-within:shadow-[0_20px_50px_rgba(45,104,248,0.12)] transition-all duration-200"
       >
         <input
           ref={imageInputRef}
